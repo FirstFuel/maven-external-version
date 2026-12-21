@@ -25,7 +25,14 @@ timeout(time: 30, unit: 'MINUTES'){
 
     stage('Build Maven External Plugin') {
       try {
-        sh 'mvn clean deploy -DskipTests -Dquality.check.skip=true'
+        // Only master (the release branch, per README) publishes to Nexus. Change requests
+        // and other branches build and verify without deploy or install, so their
+        // artifacts never reach the releases repository or the shared local Maven repo.
+        if (env.CHANGE_ID == null && env.BRANCH_NAME == 'master') {
+          sh 'mvn clean deploy -DskipTests -Dquality.check.skip=true'
+        } else {
+          sh 'mvn clean verify -DskipTests -Dquality.check.skip=true'
+        }
         currentBuild.result = 'SUCCESS'
       }
       catch(e) {
